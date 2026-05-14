@@ -26,8 +26,27 @@ LEGAL_KNOWLEDGE = [
             "(4) cover damages. Statute of limitations is typically 4 years (UCC § 2-725)."
         ),
     },
-    # TODO: Thêm entry về luật lao động Việt Nam
-    # Gợi ý: id="labor_law", keywords=["lao động", "sa thải", ...], text="..."
+    {
+        "id": "labor_law",
+        "keywords": [
+            "labor",
+            "employment",
+            "termination",
+            "employee",
+            "dismissal",
+            "hop dong lao dong",
+            "sa thai",
+            "lao dong",
+        ],
+        "text": (
+            "Under Vietnam Labor Code 2019, an employer may unilaterally terminate an "
+            "employment contract only in legally permitted cases, such as repeated failure "
+            "to perform assigned work, prolonged illness, force majeure events, or the "
+            "employee reaching retirement age. The employer must satisfy statutory grounds, "
+            "give proper advance notice, and comply with severance or other payment duties "
+            "where applicable."
+        ),
+    },
 ]
 
 
@@ -41,21 +60,31 @@ def search_legal_knowledge(query: str) -> str:
     return "Không tìm thấy thông tin liên quan."
 
 
-# TODO: Tạo tool check_statute_of_limitations
-# Gợi ý: nhận case_type (str), trả về thời hiệu khởi kiện
-# @tool
-# def check_statute_of_limitations(case_type: str) -> str:
-#     """Kiểm tra thời hiệu khởi kiện."""
-#     # YOUR CODE HERE
-#     pass
+@tool
+def check_statute_of_limitations(case_type: str) -> str:
+    """Kiểm tra thời hiệu khởi kiện theo loại vụ việc."""
+    limits = {
+        "contract": "4 years for sale-of-goods contract claims under UCC Section 2-725.",
+        "breach": "4 years for sale-of-goods contract claims under UCC Section 2-725.",
+        "tort": "Usually 2-3 years, depending on the jurisdiction and claim type.",
+        "property": "Often around 5 years, depending on the jurisdiction.",
+        "labor": "Employment claim deadlines vary by jurisdiction and claim type.",
+        "employment": "Employment claim deadlines vary by jurisdiction and claim type.",
+    }
+
+    case_type_lower = case_type.lower()
+    for keyword, limit in limits.items():
+        if keyword in case_type_lower:
+            return limit
+
+    return "No specific limitation period found for this case type."
 
 
 async def main():
     load_dotenv()
     llm = get_llm()
     
-    # TODO: Thêm tool mới vào danh sách
-    tools = [search_legal_knowledge]  # Thêm check_statute_of_limitations vào đây
+    tools = [search_legal_knowledge, check_statute_of_limitations]
     llm_with_tools = llm.bind_tools(tools)
     
     question = "Thời hiệu khởi kiện vụ vi phạm hợp đồng là bao lâu?"
@@ -79,7 +108,8 @@ async def main():
             
             if tool_call["name"] == "search_legal_knowledge":
                 tool_result = search_legal_knowledge.invoke(tool_call["args"])
-            # TODO: Thêm xử lý cho check_statute_of_limitations
+            elif tool_call["name"] == "check_statute_of_limitations":
+                tool_result = check_statute_of_limitations.invoke(tool_call["args"])
             
             if tool_result:
                 messages.append(ToolMessage(content=tool_result, tool_call_id=tool_call["id"]))
